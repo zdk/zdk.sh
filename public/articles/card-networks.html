@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Follow ฿1,000 Through Visa</title>
+<title>A ฿1,000 Journey Through Visa</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans+Thai:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
   :root {
@@ -34,11 +34,9 @@
   p { margin: 0 0 18px; }
   a { color: var(--accent); }
   .lede { font-size: 1.15em; color: var(--muted); margin-bottom: 36px; }
-  .eyebrow { font: 600 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
   .stage { font: 600 13px/1 "IBM Plex Mono", monospace; letter-spacing: .06em; color: var(--muted); display: block; margin-bottom: 6px; }
-  .th { font-family: "IBM Plex Sans Thai", "IBM Plex Sans", sans-serif; color: var(--muted); }
   code { font: 15px "IBM Plex Mono", monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
-  ul { padding-left: 22px; } li { margin-bottom: 6px; }
+  ul { padding-left: 22px; } ol { padding-left: 30px; } li { margin-bottom: 6px; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
 
   /* figures break out of the reading column */
@@ -70,12 +68,13 @@
   .ledger b { display: block; font-weight: 600; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
   .ledger div { display: flex; justify-content: space-between; gap: 16px; }
   .ledger .in { color: var(--accent); } .ledger .out { color: var(--alert); }
+  .ledger span:first-child { flex: none; } .ledger span:last-child { text-align: right; }
 
   table { border-collapse: collapse; width: 100%; font-size: .88em; margin: 16px 0 24px; }
   td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .scroll { overflow-x: auto; }  /* wide table scrolls inside the column on phones */
   td.n, th.n { text-align: right; font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
-  .note { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; color: var(--muted); margin: 24px 0; }
   .src { font-size: .88em; color: var(--muted); }
 </style>
 <link rel="stylesheet" href="/site.css">
@@ -87,145 +86,507 @@
 </nav>
 
 <div class="wrap">
-  <div class="eyebrow">Payments, explained by one receipt</div>
-  <h1>Follow ฿1,000 through Visa</h1>
+  <h1>A ฿1,000 Journey Through Visa: The Distributed Systems Behind Every Card Payment</h1>
   <p class="src" style="margin-top:-4px;margin-bottom:20px"><a href="/articles/card-networks-th.html">อ่านภาษาไทย</a></p>
-  <p class="lede">You tap a KBank credit card at a bike shop in Chiang Mai. The terminal says <em>Approved</em> in under two seconds. Here is everything that happened, the four jobs the card network did, and why the shop next door only takes PromptPay.</p>
+  <p class="lede">From payment messages and issuer routing to clearing, settlement, interchange, and chargebacks. A technical look at how payment networks coordinate thousands of financial institutions—and what happens when things go wrong.</p>
 
-  <p>Start with what Visa and Mastercard are not, because most people guess wrong. They did not issue your card. That was Kasikornbank. They did not sign up the bike shop or hand it a terminal. That was an acquiring bank such as SCB, or a payment company such as 2C2P or Omise. They do not print cards, build hardware, or lend you the money.</p>
+  <p>You tap your KBank credit card at a gas station in Chiang Mai. The terminal displays <strong>Approved</strong> in less than two seconds.</p>
 
-  <p>What they run is a <strong>network</strong>. Two networks, really: a telecom network that carries messages, and a banking network that moves money. On top of both sit a fee schedule and a rulebook. That is the whole company. To see why each piece matters, follow one payment from tap to receipt to bank statement.</p>
+  <p>From the customer's perspective, that's the entire transaction.</p>
+
+  <p>From an engineering perspective, it's just the beginning.</p>
+
+  <p>A payment network has to route a request to the right bank, obtain an authorization, record a financial obligation, reconcile transactions across institutions, move money between settlement participants, and provide a common set of rules for handling disputes.</p>
+
+  <p>All of that starts with one tap.</p>
+
+  <p>Let's follow ฿1,000 through the system and look at the four jobs a card network performs.</p>
+
+  <h2>First, what Visa actually does</h2>
+
+  <p>Start with what Visa and Mastercard are not.</p>
+
+  <p>They didn't issue your card. That was Kasikornbank (KBank). They didn't onboard the gas station or provide its payment terminal. That was an acquiring bank or payment service provider, such as SCB or a processor working with the merchant.</p>
+
+  <p>They don't lend you the money, either.</p>
+
+  <p>What they operate is a network connecting the issuing side and the acquiring side of the payment ecosystem.</p>
+
+  <p>There are two important dimensions to that network:</p>
+
+  <ol>
+    <li><strong>A messaging network:</strong> routes transaction messages between merchants, acquirers, and issuers.</li>
+    <li><strong>A financial network:</strong> defines how transaction obligations are calculated and settled between participating institutions.</li>
+  </ol>
+
+  <p>On top of those sit a set of commercial rules, fees, security requirements, and dispute procedures.</p>
+
+  <p>The distinction matters. Moving a message is not the same thing as moving money.</p>
+
+  <h3>The four-party model</h3>
+
+  <p>A typical card payment involves four principal participants:</p>
+
+  <ul>
+    <li><strong>Cardholder:</strong> you, the person using the card.</li>
+    <li><strong>Issuer:</strong> KBank, the bank that issued your card and manages your credit line.</li>
+    <li><strong>Acquirer:</strong> the institution that processes card payments for the gas station.</li>
+    <li><strong>Merchant:</strong> the gas station accepting the payment.</li>
+  </ul>
 
   <figure id="fig-market">
     <svg viewBox="0 0 900 250" role="img" aria-label="Issuing side and acquiring side connected only through the card network"></svg>
-    <div class="bar"><figcaption>Both sides of every card payment. The two halves never talk to each other directly. Every message and every baht crosses through the network.</figcaption></div>
+    <div class="bar"><figcaption>Visa or Mastercard operates the scheme connecting the two sides.</figcaption></div>
   </figure>
 
-  <p>The bike shop cannot ask KBank whether your card is good. It has no relationship with KBank. It sees cards from every Thai bank and, in Chiang Mai, from banks in Japan, China, and Germany. The card network is the one counterparty everybody has, so it becomes the one path everything takes.</p>
+  <p>The merchant doesn't need a direct technical or commercial relationship with every bank whose cards it accepts. Likewise, KBank doesn't need a direct relationship with every merchant.</p>
 
-  <p class="note">PromptPay <span class="th">(พร้อมเพย์)</span> looks like it skips the middle, but it does not. It is a different network, the domestic switch run by National ITMX under the Bank of Thailand, with a different fee model. Keep that in mind for stage 3.</p>
+  <p>The network provides a shared set of interfaces and rules so these institutions can transact with one another.</p>
 
-  <h2><span class="stage">STAGE 1 · 0 to 2 seconds</span>Authorize</h2>
+  <p>Think of it as a distributed system with many independently operated participants, each responsible for its own infrastructure, data, risk, and financial obligations.</p>
 
-  <p>The terminal reads your card number, the PAN. The first six to eight digits are the BIN, the bank identification number. Think of the PAN as an IP address and the BIN as its routing prefix. The network looks at the BIN and knows exactly which issuer to forward the message to. It does not need to know anything else.</p>
+  <h2><span class="stage">Stage 1</span>Authorization</h2>
+
+  <h3>A synchronous request across multiple systems</h3>
+
+  <p>The first job is routing the authorization request to the bank that issued your card.</p>
+
+  <p>When you tap, the payment terminal and merchant's payment infrastructure capture transaction data. This typically includes:</p>
+
+  <ul>
+    <li>The card number or a payment token.</li>
+    <li>Transaction amount and currency.</li>
+    <li>Merchant and terminal identifiers.</li>
+    <li>Transaction type and other processing data.</li>
+    <li>Security information generated by the card or payment device.</li>
+  </ul>
+
+  <p>The card number is known as the <strong>Primary Account Number (PAN)</strong>. Its initial digits identify the card's issuing range, commonly referred to as the <strong>Issuer Identification Number (IIN)</strong> or, historically, the Bank Identification Number (BIN).</p>
+
+  <p>That prefix helps the payment ecosystem identify the relevant issuer and route the request.</p>
+
+  <p>The network doesn't need to broadcast the request to every bank. It routes it toward the appropriate issuer.</p>
+
+  <h3>What happens under the hood?</h3>
+
+  <p>A simplified flow looks like this:</p>
+
+  <ol>
+    <li>The terminal captures the card and transaction details.</li>
+    <li>The merchant's acquirer or payment processor receives the transaction.</li>
+    <li>The acquirer sends an authorization request into the card network.</li>
+    <li>The network routes it to KBank.</li>
+    <li>KBank evaluates the request.</li>
+    <li>KBank returns an approval or decline response.</li>
+    <li>The response travels back through the network and acquirer to the terminal.</li>
+  </ol>
 
   <figure id="fig-auth">
     <svg viewBox="0 0 900 170" role="img" aria-label="An authorization request travels from the cardholder through the merchant, acquirer, and network to the issuer, and an approval travels back"></svg>
     <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
   </figure>
 
-  <p>Seven hops, and at the end nothing has moved but a promise. Now the same ฿1,000 at the shop next door, which only takes PromptPay.</p>
+  <p>In many card-processing environments, transaction messages use ISO 8583 or scheme-specific formats derived from similar concepts. ISO 8583 defines a common structure for financial transaction messages, including message types, processing codes, amounts, and other data elements.</p>
 
-  <figure id="fig-promptpay">
-    <svg viewBox="0 0 900 170" role="img" aria-label="A PromptPay QR code is scanned, then the transfer travels from your bank through National ITMX to the shop's bank and the shop is credited"></svg>
-    <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
-  </figure>
+  <p>For example, an authorization request and its response are different message types. The exact message format and fields depend on the payment network and implementation.</p>
 
-  <p>Five hops, and the money is gone by the second one. The card flow asks a question, <em>may I?</em>, and money follows a day later. The PromptPay flow issues an instruction, <em>send</em>, and the switch only needs to know which bank owns the ID. That is why it is faster, why it is cheaper, and why there is nothing to reverse. Keep both pictures in mind; stages 2 through 4 are the card network doing the work PromptPay skips.</p>
+  <p>This is not simply an HTTP request sent to a bank's REST API. It is a specialized payment-processing environment with strict message formats, network rules, security controls, and operational requirements.</p>
 
-  <p>Mastercard calls this job <em>switching</em>, and that is the right mental model. The network is a very expensive, very careful packet switch. Visa runs its own data centers and leases its own fiber. Its main US facility is built to survive earthquakes and 170 mile-per-hour winds, sits behind hydraulic bollards, and has an honest-to-goodness moat.</p>
+  <h3>The distributed-systems problem: what if the response disappears?</h3>
 
-  <p>Thailand has its own switch too. The Bank of Thailand requires domestic debit card transactions to be switched inside the country, which is why Thai debit cards carry the TPN mark, the Thai Payment Network, alongside or instead of Visa and Mastercard. Your credit card transaction still rides Visa.</p>
+  <p>Consider a failure scenario.</p>
 
-  <p>The approval is not a payment yet. It is a <strong>hold</strong>. KBank has set aside ฿1,000 of your credit line and promised to pay. The bike shop has not received anything. At the end of the day the shop sends a second message called <strong>clearing</strong>, with the final amount. Clearing is what turns a promise into a debt.</p>
+  <p>KBank receives the authorization request, checks your available credit, and approves the transaction. It sends the response back.</p>
 
-  <aside class="ledger"><b>Where the ฿1,000 is · end of stage 1</b>
-    <div><span>Your KBank credit line</span><span class="out">−฿1,000.00 (held)</span></div>
-    <div><span>Bike shop</span><span>฿0.00 (promised)</span></div>
+  <p>But somewhere along the route, the response is lost or times out.</p>
+
+  <p>The terminal never sees the approval.</p>
+
+  <p>What should happen if the terminal retries?</p>
+
+  <p>This is a classic distributed-systems problem: <strong>the caller cannot always distinguish between a request that failed and a request that succeeded but whose response was lost.</strong></p>
+
+  <p>Blindly retrying can create duplicate processing.</p>
+
+  <p>Payment systems therefore need mechanisms to identify and correlate transactions, recognize duplicates, and apply scheme-specific rules for repeat messages. Depending on the transaction and protocol, this may involve transaction identifiers, trace numbers, duplicate detection, and other controls.</p>
+
+  <p>The goal is not to assume that networks never fail. It's to make failures recoverable without accidentally charging the customer twice.</p>
+
+  <h3>Approval is not settlement</h3>
+
+  <p>One important detail: an authorization approval does not mean the merchant has received ฿1,000.</p>
+
+  <p>It means the issuer has approved the transaction and typically reserved the corresponding amount against your available credit.</p>
+
+  <p>Your credit line is reduced by ฿1,000, but the merchant has not yet received the funds.</p>
+
+  <p>The authorization creates a commitment that will be completed through later processing.</p>
+
+  <aside class="ledger"><b>Where the ฿1,000 is after authorization</b>
+    <div><span>Your KBank credit line</span><span class="out">฿1,000 held</span></div>
+    <div><span>Gas station</span><span>฿0 received</span></div>
+    <div><span>KBank</span><span>Authorized the transaction</span></div>
   </aside>
 
-  <h2><span class="stage">STAGE 2 · overnight</span>Settle</h2>
+  <p>The system has successfully answered one question:</p>
 
-  <p>Now money has to move. KBank owes the bike shop's acquirer ฿1,000. But KBank also owes every other acquirer for every other KBank card used today, and every other issuer owes the acquirer for every other card the shop accepted. Millions of tiny debts, all crossing.</p>
+  <p><em>May this transaction proceed?</em></p>
 
-  <p>The network's second job is to be the counterparty in the middle. It has a settlement account relationship with every issuer and every acquirer, so it can collect from one and pay another. And it does not settle each transaction. It nets them.</p>
+  <p>It hasn't finished answering the next one:</p>
+
+  <p><em>Who owes whom, and how will the money move?</em></p>
+
+  <h2><span class="stage">Stage 2</span>Clearing and settlement</h2>
+
+  <h3>Turning transaction messages into financial obligations</h3>
+
+  <p>After authorization, the merchant submits the completed transaction for clearing.</p>
+
+  <p>Authorization and clearing serve different purposes:</p>
+
+  <ul>
+    <li><strong>Authorization</strong> asks the issuer to approve a transaction.</li>
+    <li><strong>Clearing</strong> communicates the financial details of the completed transaction and establishes the obligations between participants.</li>
+    <li><strong>Settlement</strong> discharges those obligations by transferring funds through the relevant settlement arrangements.</li>
+  </ul>
+
+  <p>This separation is fundamental to card payments.</p>
+
+  <p>The authorization path is designed to respond quickly while the customer is standing at the terminal. Clearing and settlement can happen later, according to the network's processing and settlement schedules.</p>
+
+  <h3>Why not settle every transaction individually?</h3>
+
+  <p>Imagine KBank customers make thousands of purchases throughout the day.</p>
+
+  <p>At the same time:</p>
+
+  <ul>
+    <li>SCB customers are buying from merchants acquired by other banks.</li>
+    <li>Bangkok Bank customers are shopping at merchants using different processors.</li>
+    <li>Foreign cardholders are making purchases in Thailand.</li>
+    <li>Thai cardholders are making purchases overseas.</li>
+  </ul>
+
+  <p>If every transaction required an independent movement of funds between every pair of institutions, the number of transfers and the operational complexity would grow substantially.</p>
+
+  <p>Instead, payment systems use clearing and net settlement arrangements.</p>
+
+  <p>The network calculates the obligations of participating institutions over a settlement period.</p>
+
+  <p>A simplified example:</p>
+
+  <table>
+    <tr><th>Institution</th><th class="n">Net position</th></tr>
+    <tr><td>KBank</td><td class="n">Pays ฿10,000</td></tr>
+    <tr><td>SCB</td><td class="n">Receives ฿4,000</td></tr>
+    <tr><td>Bangkok Bank</td><td class="n">Receives ฿6,000</td></tr>
+  </table>
+
+  <p>Rather than moving money for every individual purchase, the institutions settle their calculated net positions.</p>
+
+  <p>The actual process involves more participants, currencies, settlement arrangements, and controls than this simplified example, but the principle is the same.</p>
+
+  <p><strong>Netting reduces the amount of money that needs to move.</strong></p>
 
   <figure id="fig-settle">
     <svg viewBox="0 0 900 260" role="img" aria-label="Twelve transactions between three Thai issuers and three acquirers collapse into six net transfers through the network"></svg>
     <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
   </figure>
 
-  <p>Inside Thailand this is fairly routine. Visa settles domestic transactions in baht, and the banks square up through BAHTNET, the Bank of Thailand's interbank system. The interesting case is the Japanese tourist at the next table. Her issuer is in Tokyo and pays in yen. The bike shop's acquirer is in Bangkok and wants baht. Visa holds banking relationships in both countries, converts the currency, and each bank only ever deals with Visa's local bank. The network is an adapter between national banking systems. Without it, every Thai acquirer would need its own correspondent bank in every country its tourists come from.</p>
+  <h3>The distributed-systems connection: asynchronous processing</h3>
 
-  <p>Being the counterparty is also where the real risk lives. If a bank fails to pay in, Visa still has to pay out. From Visa's 2024 annual report, in US dollars because the exposure is global:</p>
+  <p>This is where the architecture starts to look familiar to engineers.</p>
 
-  <table>
-    <tr><th>Fiscal 2024</th><th class="n">Amount</th></tr>
-    <tr><td>Liquidity set aside in case a bank cannot settle</td><td class="n">$11.2B</td></tr>
-    <tr><td>Average unsettled exposure on a given day</td><td class="n">$84.3B</td></tr>
-    <tr><td>Peak unsettled exposure on a single day</td><td class="n">$137.4B</td></tr>
-  </table>
+  <p>Authorization is a synchronous request-response interaction. The terminal needs a decision before it can complete the sale.</p>
 
-  <aside class="ledger"><b>Where the ฿1,000 is · end of stage 2</b>
-    <div><span>KBank, via the network</span><span class="out">−฿1,000.00 (paid)</span></div>
-    <div><span>Bike shop's acquirer</span><span class="in">+฿1,000.00</span></div>
-    <div><span>You</span><span>owe KBank ฿1,000 next statement</span></div>
+  <p>Clearing and settlement are different. They involve processing transaction records after the customer interaction has finished.</p>
+
+  <p>You can think of the lifecycle as two broad processing paths:</p>
+
+  <p><strong>Real-time path</strong></p>
+
+  <pre><code>Terminal → Acquirer → Network → Issuer → Response</code></pre>
+
+  <p><strong>Post-transaction path</strong></p>
+
+  <pre><code>Completed transaction → Clearing → Net calculation → Settlement → Reconciliation</code></pre>
+
+  <p>The second path is asynchronous from the customer's perspective.</p>
+
+  <p>That introduces familiar engineering challenges:</p>
+
+  <ul>
+    <li><strong>Eventual consistency:</strong> different participants may update their records at different times.</li>
+    <li><strong>Reconciliation:</strong> independently maintained records must eventually agree.</li>
+    <li><strong>Duplicate handling:</strong> repeated transaction records must not create unintended financial obligations.</li>
+    <li><strong>Exception processing:</strong> missing, delayed, rejected, or mismatched records need investigation and recovery.</li>
+    <li><strong>Auditability:</strong> every financial movement must be traceable to the transactions and calculations behind it.</li>
+  </ul>
+
+  <p>A successful authorization response is not proof that every downstream system has completed its work.</p>
+
+  <p>The payment lifecycle is a sequence of related state transitions, not one atomic database transaction spanning every bank.</p>
+
+  <h3>Cross-border payments make it more interesting</h3>
+
+  <p>Now imagine the customer at the next pump is a tourist from Japan.</p>
+
+  <p>She pays the same ฿1,000 using a card issued by a Japanese bank.</p>
+
+  <p>Her issuer operates in Japan and may account for the transaction in yen. The Thai merchant expects settlement in baht.</p>
+
+  <p>The payment ecosystem must handle currency conversion and cross-border settlement arrangements.</p>
+
+  <p>The network and its participating financial institutions coordinate the relevant currency and settlement processes. The exact conversion rate, timing, and parties involved depend on the transaction and the scheme's rules.</p>
+
+  <p>This is one reason global payment networks are valuable: they connect institutions that would otherwise need to establish and maintain a large number of bilateral relationships.</p>
+
+  <h3>Settlement risk is real</h3>
+
+  <p>Net settlement also creates financial exposure.</p>
+
+  <p>If one participant fails to meet its settlement obligation, other participants may be exposed to losses or liquidity pressure.</p>
+
+  <p>Payment networks and financial institutions therefore need risk controls, settlement limits, liquidity arrangements, collateral or other protections, and operational processes for handling participant failure.</p>
+
+  <p>The network isn't just moving messages. It is coordinating financial obligations across institutions that may not share the same infrastructure, operating hours, currency, or regulatory environment.</p>
+
+  <aside class="ledger"><b>Where the ฿1,000 is after settlement</b>
+    <div><span>KBank</span><span>Settlement obligation discharged</span></div>
+    <div><span>Gas station's acquirer</span><span>Receives settlement through its arrangements</span></div>
+    <div><span>Gas station</span><span>Receives merchant proceeds, subject to fees and its agreement</span></div>
+    <div><span>You</span><span>Owe KBank ฿1,000 on your card statement</span></div>
   </aside>
 
-  <h2><span class="stage">STAGE 3 · the fee</span>Split</h2>
+  <p>The authorization created the commitment. Clearing established the transaction's financial details. Settlement completes the movement of funds between the relevant participants.</p>
 
-  <p>The bike shop does not get ฿1,000. On a typical Thai credit card sale it gets around ฿975. The missing ฿25 is the <strong>merchant discount rate</strong>, and where it goes explains almost everything about why cards work the way they do, and why so many Thai shops would rather you scan a QR code.</p>
+  <h2><span class="stage">Stage 3</span>The fee</h2>
+
+  <h3>Why does the merchant receive less than ฿1,000?</h3>
+
+  <p>The gas station doesn't necessarily receive the full ฿1,000.</p>
+
+  <p>The merchant pays a fee for accepting card payments, commonly reflected in the <strong>Merchant Discount Rate (MDR)</strong> or an equivalent acquiring fee arrangement.</p>
+
+  <p>That fee pays for several things:</p>
+
+  <ul>
+    <li>Issuer interchange.</li>
+    <li>Network and scheme fees.</li>
+    <li>Acquirer and processor services.</li>
+    <li>Fraud management, risk, and operational costs.</li>
+    <li>The commercial arrangements between the participants.</li>
+  </ul>
+
+  <p>The exact fee depends on card type, merchant category, acquiring agreement, transaction type, and other factors.</p>
+
+  <p>Let's use an illustrative ฿25 merchant fee to understand the economics.</p>
 
   <figure id="fig-fee">
     <svg viewBox="0 0 900 250" role="img" aria-label="A 1,000 baht bar with 25 baht removed, magnified to show 20 baht to the issuer, 3.50 to the processor, and 1.50 to the network"></svg>
     <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
   </figure>
 
-  <p>Read that again. The company whose name is on the card keeps a baht and a half. The bank that issued it keeps twenty. The network sets both of those numbers, and it deliberately pays itself the least.</p>
+  <h3>The four-party economics</h3>
 
-  <p>The stated reason is risk. If your card is stolen, zero-liability rules mean KBank eats the loss, not you and not the shop. If you never pay your bill, KBank still paid the shop. The twenty baht is the price of that guarantee. Merchants would say it is also the price of a duopoly, and they are not entirely wrong.</p>
+  <p>A simplified example:</p>
 
-  <p>But the fat issuer margin is also the engine. Two percent on every swipe is what funds the cashback, the airline miles, and the "0% for 10 months" installment plans Thai banks advertise at every mall. Rewards pull in cardholders. Cardholders pull in merchants. More merchants make the card more useful, which pulls in more cardholders. The network takes a sliver of an ever larger pie.</p>
+  <table>
+    <tr><th>Recipient</th><th class="n">Illustrative amount</th></tr>
+    <tr><td>Gas station</td><td class="n">฿975.00</td></tr>
+    <tr><td>Issuer (interchange)</td><td class="n">฿20.00</td></tr>
+    <tr><td>Acquirer / processor</td><td class="n">฿3.50</td></tr>
+    <tr><td>Network (scheme-related fees)</td><td class="n">฿1.50</td></tr>
+    <tr><td><strong>Total</strong></td><td class="n"><strong>฿1,000.00</strong></td></tr>
+  </table>
 
-  <h3>Why the noodle shop says PromptPay only</h3>
+  <p>These numbers are illustrative, not a universal Visa fee schedule. In particular, interchange is generally paid by the acquirer to the issuer, while scheme fees and acquiring charges are governed by separate arrangements. The table simplifies those flows to show the economics.</p>
 
-  <p>Now put the same ฿1,000 through PromptPay. The Bank of Thailand priced the rail so a consumer transfer is free and a merchant QR payment costs the shop nothing or close to it. There is no interchange, so there is no rewards engine, but there is also no ฿25 leaving the till. For a small shop running on thin margins, that decides it.</p>
+  <p>The important point is that the issuer often receives a significant part of the merchant-funded economics.</p>
 
-  <p>The Bank of Thailand also capped debit card fees for merchants at 0.55%, which is why your debit card is cheap for the shop and your credit card is not. And it is why the "credit card +3%" sign you see at markets exists. Passing the fee on breaks the network's rules, but enforcement against a stall in Chatuchak is not a priority for anyone.</p>
+  <p>Why?</p>
 
-  <p class="note">The European Union got the same result by law: interchange is capped at 0.3%. Thailand got it by building a public rival. Either way, once a merchant has a near-free rail, card rewards get thinner and acceptance gets pickier.</p>
+  <p>Because the issuer takes on responsibilities and risks associated with the cardholder relationship. It manages the credit line, billing, fraud controls, and other services. It may also fund rewards programs such as cashback, airline miles, and installment promotions.</p>
 
-  <aside class="ledger"><b>Where the ฿1,000 is · after fees</b>
-    <div><span>Bike shop</span><span class="in">+฿975.00</span></div>
-    <div><span>KBank (interchange)</span><span class="in">+฿20.00</span></div>
-    <div><span>Acquirer / processor</span><span class="in">+฿3.50</span></div>
-    <div><span>Visa (assessment)</span><span class="in">+฿1.50</span></div>
-  </aside>
+  <h3>The network-effect engine</h3>
 
-  <h2><span class="stage">STAGE 4 · when it goes wrong</span>Dispute</h2>
+  <p>This is where payment networks become interesting from a business-model perspective.</p>
 
-  <p>Suppose the bike never gets fixed and the shop stops answering LINE. With cash or PromptPay, your remedy is the Office of the Consumer Protection Board or small claims court, and the money is already gone. With a card, you call KBank. The fourth job of the network is to write the rules that make that call work.</p>
+  <p>Cardholders value a card that works at many merchants.</p>
 
-  <p>Visa's rulebook runs to 923 pages and is public. It covers how the logo may be printed, what data a transaction must carry, how fast each party must respond, and, most importantly, who is liable when. Banks that break the rules face fines from $25,000 to $1,000,000 a month, or expulsion.</p>
+  <p>Merchants value accepting a card used by many customers.</p>
+
+  <p>That creates a two-sided network effect:</p>
+
+  <ol>
+    <li>More merchants make the card more useful to cardholders.</li>
+    <li>More cardholders make accepting the card more attractive to merchants.</li>
+    <li>Greater acceptance attracts more cardholders.</li>
+    <li>The network becomes more valuable as participation grows.</li>
+  </ol>
+
+  <p>Rewards make this loop stronger.</p>
+
+  <p>Banks can use interchange revenue and other economics to support cashback, points, airline miles, and promotional installment plans. Those benefits encourage customers to use their cards more frequently.</p>
+
+  <p>The network doesn't need to keep most of the merchant fee to benefit. Its value comes from connecting a large ecosystem and earning fees across a substantial volume of transactions.</p>
+
+  <h3>Why the noodle shop prefers PromptPay</h3>
+
+  <p>Now compare the same ฿1,000 sale through PromptPay.</p>
+
+  <p>PromptPay is Thailand's domestic payment infrastructure. It allows customers to send money using identifiers such as mobile phone numbers or national ID numbers, and supports QR-based payments.</p>
+
+  <p>The payment model is different.</p>
+
+  <p>A card payment generally involves authorization followed by clearing and settlement. PromptPay is an account-to-account payment system: the customer instructs their bank to transfer funds to the recipient's bank through the domestic infrastructure.</p>
+
+  <figure id="fig-promptpay">
+    <svg viewBox="0 0 900 170" role="img" aria-label="A PromptPay QR code is scanned, then the transfer travels from your bank through National ITMX to the station's bank and the station is credited"></svg>
+    <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
+  </figure>
+
+  <p>For a merchant, the economics can be very different. PromptPay QR payments are generally much cheaper than credit card acceptance, with pricing depending on the applicable service and provider.</p>
+
+  <p>For a small business operating on thin margins, avoiding a card acceptance fee can make a meaningful difference.</p>
+
+  <p>But the trade-off is not simply "cheap versus expensive."</p>
+
+  <p>Card payments offer a credit relationship, broad international acceptance, and a formal scheme-based dispute framework. Account-to-account payments offer a different set of characteristics, including direct bank-account payment and domestic interoperability.</p>
+
+  <p>A PromptPay transfer may be difficult to reverse once completed, but that doesn't mean a customer has no possible remedy in cases of fraud or error. The recovery process is different from a card chargeback.</p>
+
+  <p>The two systems optimize for different things.</p>
+
+  <h2><span class="stage">Stage 4</span>Disputes</h2>
+
+  <h3>What happens when the transaction goes wrong?</h3>
+
+  <p>Suppose the gas station takes your ฿1,000, but never fills your tank. You message the station on LINE. Nobody responds.</p>
+
+  <p>With a card payment, you can contact KBank and ask to dispute the transaction.</p>
+
+  <p>This is the fourth job of the card network: providing a shared rulebook and process for resolving disputes between participants.</p>
+
+  <p>A chargeback is not just a refund button.</p>
+
+  <p>It is a formal process in which the issuer can challenge a transaction through the card scheme. The acquirer and merchant may respond with evidence, and the dispute can move through additional stages depending on the reason and the applicable scheme rules.</p>
+
+  <h3>A simplified chargeback lifecycle</h3>
+
+  <ol>
+    <li><strong>Cardholder raises a dispute.</strong> You contact KBank and explain the problem.</li>
+    <li><strong>Issuer reviews the claim.</strong> KBank evaluates the reason and supporting information.</li>
+    <li><strong>Chargeback is submitted.</strong> If eligible, the issuer sends the dispute through the network to the acquirer.</li>
+    <li><strong>Merchant is notified.</strong> The acquirer asks the merchant to respond.</li>
+    <li><strong>Representment.</strong> The merchant can provide evidence to challenge the chargeback.</li>
+    <li><strong>Further dispute stages.</strong> If the parties still disagree, the case may proceed through additional scheme-defined processes, potentially including arbitration.</li>
+  </ol>
 
   <figure id="fig-dispute">
     <svg viewBox="0 0 900 170" role="img" aria-label="A chargeback passes between issuer and acquirer several times before escalating to the network for arbitration"></svg>
     <div class="bar"><figcaption></figcaption><button class="replay" type="button">Replay ↻</button></div>
   </figure>
 
-  <p>Notice that the network barely appears. A dispute is forced arbitration between KBank and the shop's acquirer. They trade evidence until one side gives up and accepts the loss. Visa only steps in if neither yields, and it charges $600 to look, $1,000 for an appeal, paid by the loser on top of the disputed amount. For a ฿1,000 repair, that referee fee is about twenty times the bill.</p>
+  <p>The exact sequence, deadlines, evidence requirements, and financial consequences depend on the dispute category and current scheme rules.</p>
 
-  <p>Those fees are the design. Nobody wants to reach the referee. Issuers usually refund the customer and write off small amounts. Merchants refund unhappy customers on their own, because their acquirer bills them a dispute fee the moment a chargeback is filed, win or lose. The rules do not so much resolve disputes as make disputes expensive enough that everyone resolves them first.</p>
+  <h3>The distributed-systems connection: state machines and evidence</h3>
 
-  <p>It is not a fair system. It is a fast one. It also leans toward the cardholder, which is what makes a tourist comfortable handing a card to a stranger in a country whose courts they will never use. That protection is the one thing PromptPay does not give you. A QR transfer is final the moment you press confirm.</p>
+  <p>A chargeback process looks surprisingly similar to a long-running workflow or state machine.</p>
+
+  <p>A transaction can move through states such as:</p>
+
+  <pre><code>Authorized → Cleared → Settled → Disputed → Represented → Resolved</code></pre>
+
+  <p>Not every transaction follows every state. Some disputes are resolved early. Others progress through multiple stages.</p>
+
+  <p>Each transition has rules:</p>
+
+  <ul>
+    <li>Who is allowed to initiate it?</li>
+    <li>What evidence is required?</li>
+    <li>How long does the next participant have to respond?</li>
+    <li>Which party is financially responsible at each stage?</li>
+    <li>What happens if a participant misses a deadline?</li>
+  </ul>
+
+  <p>This is workflow orchestration across organizations.</p>
+
+  <p>The network doesn't need to operate every bank's dispute-management system. It defines the protocol and rules that allow independently operated systems to exchange information and reach an outcome.</p>
+
+  <p>That is a powerful design pattern: <strong>standardize the contract between participants without requiring them to share the same internal implementation.</strong></p>
+
+  <h3>Why the rules matter</h3>
+
+  <p>The cardholder protection associated with card payments is not free.</p>
+
+  <p>Issuers, acquirers, and merchants all incur costs when disputes happen. Merchants may face dispute fees, administrative work, and the risk of losing both the transaction amount and the goods or services already provided.</p>
+
+  <p>Issuers must investigate claims and manage fraud and credit risk.</p>
+
+  <p>The scheme's rules establish the conditions under which liability shifts between participants.</p>
+
+  <p>That predictability is part of what makes international card acceptance possible. A customer can use a card in a country where neither the customer nor their bank has a local relationship with the merchant.</p>
+
+  <p>PromptPay has its own fraud-reporting and recovery processes, but it does not use the same card-scheme chargeback framework. A completed bank transfer is not equivalent to a card transaction that can be disputed through an issuer-led chargeback process.</p>
+
+  <p>The difference is not that one system has rules and the other has none. They have different models of responsibility and recourse.</p>
 
   <hr>
 
-  <h2>What you would need to build one</h2>
+  <h2>What would you need to build a payment network?</h2>
 
-  <p>Strip the brand away and a card network is four things. Thailand actually built one, so the checklist has a local column.</p>
+  <p>Strip away the Visa and Mastercard brands, and the architecture becomes easier to understand.</p>
 
-  <table>
-    <tr><th>Job</th><th>What it is</th><th>Visa</th><th>PromptPay</th></tr>
-    <tr><td>Switch</td><td>Route messages to the right bank in under a second</td><td>VisaNet, by BIN</td><td>National ITMX, by phone number or citizen ID</td></tr>
-    <tr><td>Settle</td><td>Net and move money between banks</td><td>Visa as counterparty, any currency</td><td>BAHTNET, baht only</td></tr>
-    <tr><td>Price</td><td>Set fees so both sides want to join</td><td>~2% interchange funds rewards</td><td>Near zero, set by the central bank</td></tr>
-    <tr><td>Rule</td><td>Liability rules and a dispute process</td><td>923 pages, chargebacks</td><td>Transfers are final</td></tr>
-  </table>
+  <p>A payment network needs at least four capabilities:</p>
 
-  <p>The first is engineering. The second is a balance sheet. The third and fourth are choices. Thailand chose cheap and final. Visa chose expensive and reversible. Both are networks. The receipt just tells you which one you rode.</p>
+  <div class="scroll"><table>
+    <tr><th>Capability</th><th>Engineering / business problem</th><th>Card network</th><th>Thailand's PromptPay ecosystem</th></tr>
+    <tr><td>Routing</td><td>Deliver a payment instruction to the right participant</td><td>VisaNet, using card and issuer-routing data</td><td>National ITMX infrastructure and PromptPay identifiers</td></tr>
+    <tr><td>Clearing and settlement</td><td>Calculate and discharge financial obligations</td><td>Scheme clearing and settlement arrangements</td><td>Domestic interbank payment infrastructure</td></tr>
+    <tr><td>Pricing</td><td>Make participation commercially sustainable</td><td>Interchange and scheme/acquiring fees</td><td>Domestic payment pricing model</td></tr>
+    <tr><td>Rules and disputes</td><td>Define responsibilities, liability, and recovery</td><td>Card-scheme operating rules and chargebacks</td><td>Bank-transfer rules and applicable fraud/error processes</td></tr>
+  </table></div>
 
-  <p class="src">Sources and further reading: <a href="https://tautology.town/2026/06/01/card-networks.html">What do Visa and Mastercard do?</a> (tautology.town), which this page reframes for Thailand; Visa Inc. 2024 Form 10-K for the settlement figures; Visa Core Rules and Visa Product and Service Rules for the dispute fees; Bank of Thailand notices on debit card MDR and PromptPay pricing. The ฿25 fee split is an illustrative Thai credit card average. Real rates vary by card type, merchant category, and acquirer.</p>
+  <p>The first capability is primarily a distributed-systems and network-engineering problem.</p>
+
+  <p>The second is a financial-infrastructure and risk-management problem.</p>
+
+  <p>The third is an economic design problem.</p>
+
+  <p>The fourth is a governance and trust problem.</p>
+
+  <p>They are related, but they are not interchangeable.</p>
+
+  <h2>The engineering lesson</h2>
+
+  <p>A payment network is much more than a message broker.</p>
+
+  <p>It is a distributed system in which messages create financial obligations between independent institutions.</p>
+
+  <p>That distinction changes how you think about the architecture.</p>
+
+  <p>A message can time out after the issuer has approved a transaction. A transaction can be authorized but never successfully cleared. Clearing records can disagree and require reconciliation. Settlement can expose participants to liquidity and counterparty risk. A transaction that was already settled can later enter a dispute workflow.</p>
+
+  <p>There is no single database transaction that atomically commits the entire lifecycle across every bank, acquirer, processor, and merchant.</p>
+
+  <p>Instead, the system relies on protocols, identifiers, state transitions, duplicate controls, reconciliation, financial guarantees, and a common rulebook.</p>
+
+  <p>That's what makes the network work.</p>
+
+  <p>The next time you tap a card and see <strong>Approved</strong>, remember: the system has only completed the first part of the journey.</p>
+
+  <p>The message has made it to the right bank. The bank has said yes.</p>
+
+  <p>The money still has a journey ahead of it.</p>
+
+  <p class="src"><strong>Sources and further reading</strong></p>
+  <ul class="src">
+    <li><a href="https://tautology.town/2026/06/01/card-networks.html"><em>What Do Visa and Mastercard Do?</em></a> — tautology.town. The original article that inspired this piece, reframed here with a focus on Thailand.</li>
+    <li>Visa Inc. 2024 Form 10-K — settlement and liquidity figures.</li>
+    <li>Visa Core Rules and Visa Product and Service Rules — network operating rules and dispute fees.</li>
+    <li>Bank of Thailand — regulations covering debit card merchant discount rates and PromptPay pricing.</li>
+  </ul>
 </div>
 
 <script>
@@ -279,7 +640,7 @@ function player(fig, duration, render) {
     ${slab(70, 60, 160, 56, 'Card issuer', 'KBank · SCB · Krungsri')}
     ${slab(70, 150, 160, 56, 'Cardholder', 'you')}
     ${slab(660, 60, 160, 56, 'Acquirer', 'SCB · 2C2P · Omise')}
-    ${slab(660, 150, 160, 56, 'Merchant', 'the bike shop')}
+    ${slab(660, 150, 160, 56, 'Merchant', 'the gas station')}
     <line class="wire" x1="150" y1="116" x2="150" y2="150"/>
     <line class="wire" x1="740" y1="116" x2="740" y2="150"/>
     ${slab(360, 100, 170, 60, 'Card network', 'Visa · Mastercard')}
@@ -334,10 +695,10 @@ function flowFigure(id, names, steps, duration, top = 70) {
 }
 
 flowFigure('fig-auth',
-  [['Cardholder', 'you'], ['Merchant', 'bike shop'], ['Acquirer', 'SCB / 2C2P'], ['Card network', 'VisaNet'], ['Issuer', 'KBank']],
+  [['Cardholder', 'you'], ['Merchant', 'gas station'], ['Acquirer', 'SCB / 2C2P'], ['Card network', 'VisaNet'], ['Issuer', 'KBank']],
   [
     { t0: 0.0, t1: 0.8, a: 0, b: 1, label: 'PAN + ฿1,000.00', text: 'You tap. The terminal reads your card number and the amount.' },
-    { t0: 1.0, t1: 1.8, a: 1, b: 2, label: 'auth request', text: 'The shop sends an authorization request to its acquirer.' },
+    { t0: 1.0, t1: 1.8, a: 1, b: 2, label: 'auth request', text: 'The station sends an authorization request to its acquirer.' },
     { t0: 2.0, t1: 2.8, a: 2, b: 3, label: 'BIN 4523 04…', text: 'The acquirer hands it to the network. The BIN says this is a KBank card.' },
     { t0: 3.0, t1: 3.8, a: 3, b: 4, label: 'auth request', text: 'The network switches the message to KBank.' },
     { t0: 4.2, t1: 5.0, a: 4, b: 3, label: 'APPROVED · hold ฿1,000', text: 'KBank checks your credit line and fraud signals, places a ฿1,000 hold, and answers.' },
@@ -346,22 +707,22 @@ flowFigure('fig-auth',
   ], 7.5);
 
 flowFigure('fig-promptpay',
-  [['You', 'KBank app'], ['Your bank', 'KBank'], ['Switch', 'National ITMX'], ['Shop\'s bank', 'SCB'], ['Merchant', 'bike shop']],
+  [['You', 'KBank app'], ['Your bank', 'KBank'], ['Switch', 'National ITMX'], ['Station\'s bank', 'SCB'], ['Merchant', 'gas station']],
   [
-    { t0: 0.0, t1: 1.0, a: 4, b: 0, qr: 1, label: 'Thai QR · PromptPay ID · ฿1,000', text: 'The shop shows a Thai QR code. It carries the shop\'s PromptPay ID and the amount. You scan it in the KBank app.' },
+    { t0: 0.0, t1: 1.0, a: 4, b: 0, qr: 1, label: 'Thai QR · PromptPay ID · ฿1,000', text: 'The station shows a Thai QR code. It carries the station\'s PromptPay ID and the amount. You scan it in the KBank app.' },
     { t0: 1.2, t1: 1.8, a: 0, b: 1, label: 'send ฿1,000', text: 'Your app tells KBank to send ฿1,000 to that ID. KBank debits your account right now.' },
     { t0: 2.0, t1: 2.6, a: 1, b: 2, label: 'PromptPay ID 08x…', text: 'KBank passes the transfer to National ITMX, which looks up which bank owns the ID.' },
-    { t0: 2.8, t1: 3.4, a: 2, b: 3, label: 'credit ฿1,000', text: 'ITMX routes it to the shop\'s bank.' },
-    { t0: 3.6, t1: 4.2, a: 3, b: 4, label: '฿1,000 received · final', text: 'The shop\'s account is credited and its phone pings. No hold, no clearing, no chargeback. The two banks square up through BAHTNET later, but your money already left.' },
+    { t0: 2.8, t1: 3.4, a: 2, b: 3, label: 'credit ฿1,000', text: 'ITMX routes it to the station\'s bank.' },
+    { t0: 3.6, t1: 4.2, a: 3, b: 4, label: '฿1,000 received · final', text: 'The station\'s account is credited and its phone pings. No hold, no clearing, no chargeback. The two banks square up through BAHTNET later, but your money already left.' },
   ], 4.8, 100);
 
 flowFigure('fig-dispute',
-  [['Cardholder', 'you'], ['Issuer', 'KBank'], ['Card network', 'referee'], ['Acquirer', 'SCB / 2C2P'], ['Merchant', 'bike shop']],
+  [['Cardholder', 'you'], ['Issuer', 'KBank'], ['Card network', 'referee'], ['Acquirer', 'SCB / 2C2P'], ['Merchant', 'gas station']],
   [
-    { t0: 0.0, t1: 0.8, a: 0, b: 1, label: 'I never got the repair', alert: 1, text: 'You call the KBank hotline. KBank files a chargeback under the reason code for services not provided.' },
-    { t0: 1.0, t1: 2.0, a: 1, b: 3, label: 'chargeback ฿1,000', alert: 1, text: 'The chargeback crosses the network to the acquirer. The acquirer bills the shop a dispute fee on arrival.' },
-    { t0: 2.2, t1: 3.0, a: 3, b: 4, label: 'evidence?', alert: 1, text: 'The acquirer asks the shop for proof: a signed work order, a repair log, a LINE chat, a photo.' },
-    { t0: 3.2, t1: 4.0, a: 4, b: 3, label: 'work order + photos', alert: 1, text: 'The shop responds. Most disputes end here, with one side accepting the loss.' },
+    { t0: 0.0, t1: 0.8, a: 0, b: 1, label: 'I never got the fuel', alert: 1, text: 'You call the KBank hotline. KBank files a chargeback under the reason code for goods not received.' },
+    { t0: 1.0, t1: 2.0, a: 1, b: 3, label: 'chargeback ฿1,000', alert: 1, text: 'The chargeback crosses the network to the acquirer. The acquirer bills the station a dispute fee on arrival.' },
+    { t0: 2.2, t1: 3.0, a: 3, b: 4, label: 'evidence?', alert: 1, text: 'The acquirer asks the station for proof: a pump receipt, a pump log, a LINE chat, a CCTV clip.' },
+    { t0: 3.2, t1: 4.0, a: 4, b: 3, label: 'pump receipt + log', alert: 1, text: 'The station responds. Most disputes end here, with one side accepting the loss.' },
     { t0: 4.2, t1: 5.2, a: 3, b: 1, label: 'representment', alert: 1, text: 'The acquirer sends the evidence back. KBank decides whether it is convincing.' },
     { t0: 5.4, t1: 6.2, a: 1, b: 2, label: 'still disputed · $600', alert: 1, text: 'Neither side yields, so it goes to Visa for arbitration. The loser pays the ฿1,000 plus a $600 review fee, about ฿20,000.' },
     { t0: 6.4, t1: 7.2, a: 2, b: 1, label: 'ruling', text: 'Visa reads the evidence against its rules and rules for one side. This is the only moment the network is directly involved.' },
@@ -457,7 +818,7 @@ flowFigure('fig-dispute',
     const cutP = ease(clamp01((t - 1.2) / 0.6));         // 1.2–1.8s: the fee is sliced off
     const zoomP = ease(clamp01((t - 2.0) / 0.6));        // 2–2.6s: magnify
     $('#bar-full').setAttribute('width', FULL * fill);
-    $('#lbl-keep').textContent = fill < 1 ? money(1000 * fill) : (cutP < 1 ? '฿1,000.00' : '฿975.00 to the shop');
+    $('#lbl-keep').textContent = fill < 1 ? money(1000 * fill) : (cutP < 1 ? '฿1,000.00' : '฿975.00 to the station');
     $('#bar-cut').style.opacity = cutP;
     $('#lbl-cut').style.opacity = cutP; $('#lbl-cut').textContent = '−฿25.00 merchant discount';
     $('#zoom').style.opacity = zoomP; $('#lbl-zoom').style.opacity = zoomP;
@@ -473,7 +834,7 @@ flowFigure('fig-dispute',
       x += w;
     });
     cap.textContent = t < 1.2 ? 'You pay ฿1,000.00.'
-      : t < 2.0 ? 'The acquirer takes 2.5%, the merchant discount rate. The shop nets ฿975.'
+      : t < 2.0 ? 'The acquirer takes 2.5%, the merchant discount rate. The station nets ฿975.'
       : t < 3.3 ? 'Of that ฿25, twenty baht is interchange. It goes to KBank, the bank that issued your card.'
       : t < 4.0 ? 'The acquirer and processor keep ฿3.50 for the terminal, software, and underwriting.'
       : 'Visa keeps ฿1.50. The network that set every one of these numbers pays itself the least.';
